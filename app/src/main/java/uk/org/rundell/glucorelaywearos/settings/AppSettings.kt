@@ -31,7 +31,7 @@ class AppSettings(context: Context) {
     }
 
     suspend fun setMcpEndpointUrl(url: String) {
-        appContext.dataStore.edit { it[MCP_ENDPOINT_URL_KEY] = url }
+        appContext.dataStore.edit { it[MCP_ENDPOINT_URL_KEY] = url.trim() }
     }
 
     suspend fun setPollIntervalMinutes(minutes: Int) {
@@ -76,7 +76,11 @@ class AppSettings(context: Context) {
     fun getApiKey(): String = securePrefs.getString(API_KEY_PREF, "") ?: ""
 
     fun setApiKey(apiKey: String) {
-        securePrefs.edit { putString(API_KEY_PREF, apiKey) }
+        // A pasted key can easily carry a trailing newline/whitespace from whatever it was
+        // copied from - OkHttp rejects any Authorization header value containing a control
+        // character, so an untrimmed key fails every single fetch with no obvious symptom
+        // beyond the complication quietly showing no data. Confirmed live on real hardware.
+        securePrefs.edit { putString(API_KEY_PREF, apiKey.trim()) }
     }
 
     companion object {
